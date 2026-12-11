@@ -3,9 +3,12 @@ package com.sshtools.forker.wrapped;
 import java.io.IOException;
 import java.lang.System.Logger.Level;
 import java.lang.reflect.Method;
+import java.rmi.server.RMIServerSocketFactory;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.management.InstanceNotFoundException;
 import javax.management.MBeanException;
@@ -116,7 +119,10 @@ public class Wrapped implements WrappedMXBean {
 		
 		/* Create a new JMX server for the wrapped application */
 		MBeanServer mbs = MBeanServerFactory.newMBeanServer();
-		server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://"), null, mbs);
+		/* Pin the RMI listener to loopback so the JMX endpoint is not reachable from the network */
+		Map<String, Object> env = new HashMap<>();
+		env.put("jmx.remote.rmi.server.socket.factory", (RMIServerSocketFactory) port -> new java.net.ServerSocket(port, 500, java.net.InetAddress.getLoopbackAddress()));
+		server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://"), env, mbs);
 		server.start();
 		JMXServiceURL outputAddr = server.getAddress();
 		
