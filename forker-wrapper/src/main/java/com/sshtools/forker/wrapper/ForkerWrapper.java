@@ -552,13 +552,10 @@ public class ForkerWrapper extends AbstractWrapper implements ForkerWrapperMXBea
 		try {
 			if(mbs == null) {
 		        mbs = MBeanServerFactory.newMBeanServer();
-				server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://127.0.0.1"),
-					new RMIServerSocketFactory() {
-						@Override
-						public ServerSocket createServerSocket(int port) throws IOException {
-							return new ServerSocket(port, 50, InetAddress.getLoopbackAddress());
-						}
-					}, mbs);
+				java.util.Map<String, Object> jmxEnv = new java.util.HashMap<String, Object>();
+				jmxEnv.put("jmx.remote.rmi.server.socket.factory", (RMIServerSocketFactory) port ->
+					new ServerSocket(port, 50, InetAddress.getLoopbackAddress()));
+				server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://"), jmxEnv, mbs);
 			    server.start();
 			    JMXServiceURL outputAddr = server.getAddress();
 			    logger.info(String.format("JMX started on %s", outputAddr));
