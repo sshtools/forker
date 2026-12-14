@@ -32,9 +32,12 @@ import java.io.UnsupportedEncodingException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.net.InetAddress;
 import java.net.MalformedURLException;
+import java.net.ServerSocket;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.rmi.server.RMIServerSocketFactory;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -549,7 +552,13 @@ public class ForkerWrapper extends AbstractWrapper implements ForkerWrapperMXBea
 		try {
 			if(mbs == null) {
 		        mbs = MBeanServerFactory.newMBeanServer();
-				server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://127.0.0.1"), null, mbs);
+				server = JMXConnectorServerFactory.newJMXConnectorServer(new JMXServiceURL("service:jmx:rmi://127.0.0.1"),
+					new RMIServerSocketFactory() {
+						@Override
+						public ServerSocket createServerSocket(int port) throws IOException {
+							return new ServerSocket(port, 50, InetAddress.getLoopbackAddress());
+						}
+					}, mbs);
 			    server.start();
 			    JMXServiceURL outputAddr = server.getAddress();
 			    logger.info(String.format("JMX started on %s", outputAddr));
